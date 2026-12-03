@@ -27,16 +27,24 @@
 #ifndef OPT_CFGRAPH_H
 #define OPT_CFGRAPH_H
 
+#include <stdio.h>
 #include <types/opt/cfgraph.h>
 
-extern int cfgraph_create(cfgraph_t **);
+extern int cfgraph_create(cfgraph_ic_ops_t *, void *, cfgraph_t **);
 extern void cfgraph_destroy(cfgraph_t *);
+extern int cfgraph_print(cfgraph_t *, FILE *);
+extern int cfgraph_bblock_create(cfgraph_t *, cfgraph_bblock_t **);
+extern void cfgraph_bblock_destroy(cfgraph_bblock_t *);
+extern int cfgraph_bblock_print(cfgraph_bblock_t *, FILE *);
 extern cfgraph_bblock_t *cfgraph_bblock_first(cfgraph_t *);
 extern cfgraph_bblock_t *cfgraph_bblock_next(cfgraph_bblock_t *);
 extern cfgraph_arc_t *cfgraph_pred_first(cfgraph_bblock_t *);
 extern cfgraph_arc_t *cfgraph_pred_next(cfgraph_arc_t *);
 extern cfgraph_arc_t *cfgraph_succ_first(cfgraph_bblock_t *);
 extern cfgraph_arc_t *cfgraph_succ_next(cfgraph_arc_t *);
+extern int cfgraph_instr_create(cfgraph_bblock_t *, void *);
+extern void cfgraph_instr_destroy(cfgraph_instr_t *);
+extern int cfgraph_instr_print(cfgraph_instr_t *, FILE *);
 extern cfgraph_instr_t *cfgraph_instr_first(cfgraph_bblock_t *);
 extern cfgraph_instr_t *cfgraph_instr_next(cfgraph_instr_t *);
 extern void cfgraph_instr_get_operands(cfgraph_instr_t *,

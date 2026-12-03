@@ -70,7 +70,9 @@ sources_syc_common = \
     src/cli/syc.c \
     src/comp.c \
     src/ir/ir.c \
+    src/ir/ircfg.c \
     src/ir/irlexer.c \
+    src/ir/iropt.c \
     src/ir/irparser.c \
     src/labels.c \
     src/object/linker.c \

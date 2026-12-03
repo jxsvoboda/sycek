@@ -31,6 +31,7 @@
 #include <types/adt/list.h>
 #include <types/opt/mapvarset.h>
 #include <stdint.h>
+#include <stdio.h>
 
 /** Control flow graph. */
 typedef struct cfgraph {
@@ -40,6 +41,12 @@ typedef struct cfgraph {
 	uint32_t next_bb_idx;
 	/** Number of variables. */
 	uint32_t nvars;
+	/** List of variables */
+	char **vars;
+	/** IC-specific operations */
+	struct cfgraph_ic_ops *ic_ops;
+	/** IC-specific operations argument */
+	void *ic_arg;
 } cfgraph_t;
 
 /** Basic block. */
@@ -76,6 +83,8 @@ typedef struct cfgraph_instr {
 	struct cfgraph_bblock *bblock;
 	/** Link to @c bblcok->instrs. */
 	link_t linstrs;
+	/** IC-specific data. */
+	void *icdata;
 } cfgraph_instr_t;
 
 /** Worklist entry */
@@ -109,5 +118,10 @@ typedef struct {
 	/** Variables clobbered by instruction. */
 	bitset_t *kill;
 } cfgraph_instr_operands_t;
+
+/** IC-specific operations */
+typedef struct cfgraph_ic_ops {
+	int (*instr_print)(void *, void *, FILE *);
+} cfgraph_ic_ops_t;
 
 #endif

@@ -398,6 +398,10 @@ The following code generation options are available:
  * `--lvalue-args` Make function arguments lvalues (addressable/modifiable)
  * `--int-promotion` Enable integer promotion
 
+The following optimizer options are available:
+
+ * `--dump-opt-ir` Dump code after each IR optimization stage
+
 The following linker options are available:
 
  * `--no-link-range-error` Do not raise an error if the binary is larger

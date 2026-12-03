@@ -33,6 +33,7 @@
 #include <types/cgen/cgen.h>
 #include <types/ir/ir.h>
 #include <types/ir/irlexer.h>
+#include <types/ir/iropt.h>
 #include <types/lexer.h>
 #include <types/object/linker.h>
 #include <types/object/object.h>
@@ -130,6 +131,8 @@ typedef struct comp {
 	list_t incldirs;
 	/** Code generator flags */
 	cgen_flags_t cgflags;
+	/** IR optimizer flags */
+	iropt_flags_t iroflags;
 	/** Linker flags */
 	obj_linker_flags_t lflags;
 	/** Output type */

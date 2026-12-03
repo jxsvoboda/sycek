@@ -27,6 +27,7 @@
 #include <comp.h>
 #include <file_input.h>
 #include <lexer.h>
+#include <ir/iropt.h>
 #include <merrno.h>
 #include <object/linker.h>
 #include <parser.h>
@@ -69,6 +70,8 @@ static void print_syntax(void)
 	    "code generation options:\n"
 	    "\t--lvalue-args Make function arguments writable/addressable\n"
 	    "\t--int-promotion Enable integer promotion\n"
+	    "optimizer options:\n"
+	    "\t--dump-opt-ir Dump code after each IR optimization stage\n"
 	    "linker options:\n"
 	    "\t--no-link-range-error Disable link error if binary is "
 	    "too large\n");
@@ -570,6 +573,7 @@ int main(int argc, char *argv[])
 	char *outtstr;
 	comp_outtype_t outtype;
 	obj_linker_flags_t lflags = lf_none;
+	iropt_flags_t iroflags = irof_none;
 	comp_t *comp = NULL;
 	const char *outfname = NULL;
 	const char *incldir;
@@ -714,6 +718,9 @@ int main(int argc, char *argv[])
 				return 1;
 			}
 			++i;
+		} else if (strcmp(argv[i], "--dump-opt-ir") == 0) {
+			++i;
+			iroflags |= irof_dump_stg;
 		} else if (strcmp(argv[i], "--no-link-range-error") == 0) {
 			++i;
 			lflags |= lf_no_range_error;
@@ -734,6 +741,7 @@ int main(int argc, char *argv[])
 	}
 
 	comp->lflags = lflags;
+	comp->iroflags = iroflags;
 
 	while (i < argc) {
 		rc = compile_file(comp, argv[i++], flags, cgflags);

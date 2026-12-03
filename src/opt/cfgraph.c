@@ -38,10 +38,12 @@
 
 /** Create control flow graph.
  *
+ * @param ic_ops IC-specific operations
+ * @param ic_arg IC-specific operations argument
  * @param rcfg Place to store pointer to new control flow graph.
  * @return EOk on success or an error code
  */
-int cfgraph_create(cfgraph_t **rcfg)
+int cfgraph_create(cfgraph_ic_ops_t *ic_ops, void *ic_arg, cfgraph_t **rcfg)
 {
 	cfgraph_t *cfg;
 
@@ -49,6 +51,8 @@ int cfgraph_create(cfgraph_t **rcfg)
 	if (cfg == NULL)
 		return ENOMEM;
 
+	cfg->ic_ops = ic_ops;
+	cfg->ic_arg = ic_arg;
 	list_initialize(&cfg->bblocks);
 	cfg->next_bb_idx = 0;
 	cfg->nvars = 10; /* XXX */
@@ -59,11 +63,119 @@ int cfgraph_create(cfgraph_t **rcfg)
 
 /** Destroy control flow graph.
  *
- * @param cfg Control flow graph
+ * @param cfg Control flow graph or @c NULL
  */
 void cfgraph_destroy(cfgraph_t *cfg)
 {
+	cfgraph_bblock_t *bblock;
+
+	if (cfg == NULL)
+		return;
+
+	bblock = cfgraph_bblock_first(cfg);
+	while (bblock != NULL) {
+		cfgraph_bblock_destroy(bblock);
+		bblock = cfgraph_bblock_first(cfg);
+	}
+
 	free(cfg);
+}
+
+/** Print control flow graph.
+ *
+ * @param cfg Control flow graph
+ * @param f Output file
+ * @return EOK on success or an error code
+ */
+int cfgraph_print(cfgraph_t *cfg, FILE *f)
+{
+	cfgraph_bblock_t *bblock;
+	int rc;
+
+	bblock = cfgraph_bblock_first(cfg);
+	while (bblock != NULL) {
+		rc = cfgraph_bblock_print(bblock, f);
+		if (rc != EOK)
+			return rc;
+
+		bblock = cfgraph_bblock_next(bblock);
+	}
+
+	return EOK;
+}
+
+/** Create basic block.
+ *
+ * @param cfg Control flow graph
+ * @param rbblock Place to store pointer to new basic block.
+ * @return EOk on success or an error code
+ */
+int cfgraph_bblock_create(cfgraph_t *cfg, cfgraph_bblock_t **rbblock)
+{
+	cfgraph_bblock_t *bblock;
+
+	bblock = calloc(1, sizeof(cfgraph_bblock_t));
+	if (bblock == NULL)
+		return ENOMEM;
+
+	bblock->cfg = cfg;
+	list_append(&bblock->lbblocks, &cfg->bblocks);
+	bblock->idx = cfg->next_bb_idx++;
+
+	list_initialize(&bblock->preds);
+	list_initialize(&bblock->succs);
+	list_initialize(&bblock->instrs);
+
+	*rbblock = bblock;
+	return EOK;
+}
+
+/** Destroy basic block.
+ *
+ * @param bblock Basic block or @c NULL
+ */
+void cfgraph_bblock_destroy(cfgraph_bblock_t *bblock)
+{
+	cfgraph_instr_t *instr;
+
+	if (bblock == NULL)
+		return;
+
+	list_remove(&bblock->lbblocks);
+
+	assert(list_empty(&bblock->preds));
+	assert(list_empty(&bblock->succs));
+
+	instr = cfgraph_instr_first(bblock);
+	while (instr != NULL) {
+		cfgraph_instr_destroy(instr);
+		instr = cfgraph_instr_first(bblock);
+	}
+
+	free(bblock);
+}
+
+/** Print basic block.
+ *
+ * @param bblock Basic block
+ * @param f Output file
+ * @return EOK on success or an error code
+ */
+int cfgraph_bblock_print(cfgraph_bblock_t *bblock, FILE *f)
+{
+	cfgraph_instr_t *instr;
+	int rc;
+
+	instr = cfgraph_instr_first(bblock);
+	while (instr != NULL) {
+		rc = cfgraph_instr_print(instr, f);
+		if (rc != EOK)
+			return rc;
+
+		instr = cfgraph_instr_next(instr);
+	}
+
+	return EOK;
 }
 
 /** Return first basic block.
@@ -162,6 +274,40 @@ cfgraph_arc_t *cfgraph_succ_next(cfgraph_arc_t *cur)
 	return list_get_instance(link, cfgraph_arc_t, lsrc);
 }
 
+/** Create instruction.
+ *
+ * @param bblock Basic block
+ * @param icdata IC-specific data
+ * @return EOk on success or an error code
+ */
+int cfgraph_instr_create(cfgraph_bblock_t *bblock, void *icdata)
+{
+	cfgraph_instr_t *instr;
+
+	instr = calloc(1, sizeof(cfgraph_instr_t));
+	if (instr == NULL)
+		return ENOMEM;
+
+	instr->bblock = bblock;
+	list_append(&instr->linstrs, &bblock->instrs);
+	instr->icdata = icdata;
+
+	return EOK;
+}
+
+/** Destroy instruction.
+ *
+ * @param instr Instruction or @c NULL
+ */
+void cfgraph_instr_destroy(cfgraph_instr_t *instr)
+{
+	if (instr == NULL)
+		return;
+
+	list_remove(&instr->linstrs);
+	free(instr);
+}
+
 /** Return first instruction in basic block.
  *
  * @param bblock Basic block
@@ -192,6 +338,19 @@ cfgraph_instr_t *cfgraph_instr_next(cfgraph_instr_t *cur)
 		return NULL;
 
 	return list_get_instance(link, cfgraph_instr_t, linstrs);
+}
+
+/** Print instruction.
+ *
+ * @param instr Instruction
+ * @param f Output file
+ * @return EOK on success or an error code
+ */
+int cfgraph_instr_print(cfgraph_instr_t *instr, FILE *f)
+{
+	cfgraph_t *cfg = instr->bblock->cfg;
+
+	return cfg->ic_ops->instr_print(cfg->ic_arg, instr->icdata, f);
 }
 
 /*** XXX Compute instruction operands (GEN/KILL sets).

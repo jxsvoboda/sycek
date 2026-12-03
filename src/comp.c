@@ -31,6 +31,7 @@
 #include <comp.h>
 #include <ir/ir.h>
 #include <ir/irlexer.h>
+#include <ir/iropt.h>
 #include <ir/irparser.h>
 #include <lexer.h>
 #include <merrno.h>
@@ -753,6 +754,11 @@ int comp_module_make_ir(comp_module_t *module)
 			rc = EINVAL;
 			goto error;
 		}
+
+		/* Optimize IR. */
+		rc = iropt_module_optimize(module->ir, module->comp->iroflags);
+		if (rc != EOK)
+			goto error;
 
 		module->ast = cgen->astmod;
 

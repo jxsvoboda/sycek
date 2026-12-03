@@ -1754,6 +1754,32 @@ int ir_lblock_append(ir_lblock_t *lblock, const char *label,
 	return EOK;
 }
 
+/** Print IR labeled block entry.
+ *
+ * @param entry Labeled block entry
+ * @param f Output file
+ * @return EOK on success or an error code
+ */
+int ir_lblock_entry_print(ir_lblock_entry_t *entry, FILE *f)
+{
+	int rc;
+	int rv;
+
+	if (entry->label != NULL) {
+		rv = fprintf(f, "%s:\n", entry->label);
+		if (rv < 0)
+			return EIO;
+	}
+
+	if (entry->instr != NULL) {
+		rc = ir_instr_print(entry->instr, f);
+		if (rc != EOK)
+			return rc;
+	}
+
+	return EOK;
+}
+
 /** Print IR labeled block.
  *
  * @param lblock Labeled block
@@ -1764,23 +1790,12 @@ int ir_lblock_print(ir_lblock_t *lblock, FILE *f)
 {
 	ir_lblock_entry_t *entry;
 	int rc;
-	int rv;
 
 	entry = ir_lblock_first(lblock);
 	while (entry != NULL) {
-		if (entry->label != NULL) {
-			rv = fprintf(f, "%s:\n", entry->label);
-			if (rv < 0)
-				return EIO;
-		}
-
-		if (entry->instr != NULL) {
-			rc = ir_instr_print(entry->instr, f);
-			if (rc != EOK)
-				return rc;
-		}
-
-		entry = ir_lblock_next(entry);
+		rc = ir_lblock_entry_print(entry, f);
+		if (rc != EOK)
+			return rc;
 	}
 
 	return EOK;
