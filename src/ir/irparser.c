@@ -860,8 +860,6 @@ static int ir_parser_process_array_texpr(ir_parser_t *parser,
 	if (rc != EOK)
 		goto error;
 
-	elem_texpr = NULL;
-
 	rc = ir_texpr_array_create(asize, elem_texpr, &texpr);
 	if (rc != EOK)
 		goto error;
