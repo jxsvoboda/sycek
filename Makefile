@@ -571,7 +571,7 @@ test/linker/good/local/%.obj: test/linker/good/local/%.c $(syc)
 	$(syc) $(sycflags) --no-link $<
 
 test/linker/good/local/test.bin: test/linker/good/local/a.obj test/linker/good/local/b.obj $(syc)
-	$(syc) $(sycflags) --no-stdlib --out=$@ $^
+	$(syc) $(sycflags) --no-stdlib --out=$@ test/linker/good/local/a.obj test/linker/good/local/b.obj
 
 test/linker/good/local/test-z80t.txt: test/linker/good/local/test.scr test/linker/good/local/test.bin $(z80test)
 	cd test/linker/good/local && ../../../../$(z80test) -s ../../../../$< >../../../../$@ || (rm ../../../../$@ ; false)
