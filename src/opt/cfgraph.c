@@ -31,6 +31,7 @@
 #include <adt/bitset.h>
 #include <adt/list.h>
 #include <assert.h>
+#include <inttypes.h>
 #include <merrno.h>
 #include <opt/cfgraph.h>
 #include <opt/mapvarset.h>
@@ -84,17 +85,18 @@ void cfgraph_destroy(cfgraph_t *cfg)
 /** Print control flow graph.
  *
  * @param cfg Control flow graph
+ * @param flags Printing flags
  * @param f Output file
  * @return EOK on success or an error code
  */
-int cfgraph_print(cfgraph_t *cfg, FILE *f)
+int cfgraph_print(cfgraph_t *cfg, cfgraph_print_flags_t flags, FILE *f)
 {
 	cfgraph_bblock_t *bblock;
 	int rc;
 
 	bblock = cfgraph_bblock_first(cfg);
 	while (bblock != NULL) {
-		rc = cfgraph_bblock_print(bblock, f);
+		rc = cfgraph_bblock_print(bblock, flags, f);
 		if (rc != EOK)
 			return rc;
 
@@ -137,14 +139,12 @@ int cfgraph_bblock_create(cfgraph_t *cfg, cfgraph_bblock_t **rbblock)
 void cfgraph_bblock_destroy(cfgraph_bblock_t *bblock)
 {
 	cfgraph_instr_t *instr;
+	cfgraph_arc_t *arc;
 
 	if (bblock == NULL)
 		return;
 
 	list_remove(&bblock->lbblocks);
-
-	assert(list_empty(&bblock->preds));
-	assert(list_empty(&bblock->succs));
 
 	instr = cfgraph_instr_first(bblock);
 	while (instr != NULL) {
@@ -152,19 +152,114 @@ void cfgraph_bblock_destroy(cfgraph_bblock_t *bblock)
 		instr = cfgraph_instr_first(bblock);
 	}
 
+	arc = cfgraph_pred_first(bblock);
+	while (arc != NULL) {
+		cfgraph_arc_destroy(arc);
+		arc = cfgraph_pred_first(bblock);
+	}
+
+	arc = cfgraph_succ_first(bblock);
+	while (arc != NULL) {
+		cfgraph_arc_destroy(arc);
+		arc = cfgraph_succ_first(bblock);
+	}
+
 	free(bblock);
 }
 
-/** Print basic block.
+/** Print basic block predecessors.
  *
  * @param bblock Basic block
  * @param f Output file
  * @return EOK on success or an error code
  */
-int cfgraph_bblock_print(cfgraph_bblock_t *bblock, FILE *f)
+static int cfgraph_bblock_print_preds(cfgraph_bblock_t *bblock, FILE *f)
+{
+	cfgraph_arc_t *pred;
+	bool first;
+	int rv;
+
+	rv = fputs("/* from:", f);
+	if (rv < 0)
+		return EIO;
+
+	first = true;
+	pred = cfgraph_pred_first(bblock);
+	while (pred != NULL) {
+		rv = fprintf(f, "%s bb%" PRIu32, first ? "" : ",",
+		    pred->src->idx);
+		if (rv < 0)
+			return EIO;
+
+		first = false;
+		pred = cfgraph_pred_next(pred);
+	}
+
+	rv = fputs(" */\n", f);
+	if (rv < 0)
+		return EIO;
+
+	return EOK;
+}
+
+/** Print basic block successors.
+ *
+ * @param bblock Basic block
+ * @param f Output file
+ * @return EOK on success or an error code
+ */
+static int cfgraph_bblock_print_succs(cfgraph_bblock_t *bblock, FILE *f)
+{
+	cfgraph_arc_t *succ;
+	bool first;
+	int rv;
+
+	rv = fputs("/* to:", f);
+	if (rv < 0)
+		return EIO;
+
+	first = true;
+	succ = cfgraph_succ_first(bblock);
+	while (succ != NULL) {
+		rv = fprintf(f, "%s bb%" PRIu32, first ? "" : ",",
+		    succ->dest->idx);
+		if (rv < 0)
+			return EIO;
+
+		first = false;
+		succ = cfgraph_succ_next(succ);
+	}
+
+	rv = fputs(" */\n", f);
+	if (rv < 0)
+		return EIO;
+
+	return EOK;
+}
+
+/** Print basic block.
+ *
+ * @param bblock Basic block
+ * @param flags Printing flags
+ * @param f Output file
+ * @return EOK on success or an error code
+ */
+int cfgraph_bblock_print(cfgraph_bblock_t *bblock, cfgraph_print_flags_t flags,
+    FILE *f)
 {
 	cfgraph_instr_t *instr;
 	int rc;
+	int rv;
+
+	if ((flags & cpf_show_cfg) != cpf_none) {
+		rv = fprintf(f, "/* bb%" PRIu32 " */\n", bblock->idx);
+		if (rv < 0)
+			return EIO;
+
+		rc = cfgraph_bblock_print_preds(bblock, f);
+		if (rc != EOK)
+			return rc;
+	}
 
 	instr = cfgraph_instr_first(bblock);
 	while (instr != NULL) {
@@ -173,6 +268,12 @@ int cfgraph_bblock_print(cfgraph_bblock_t *bblock, FILE *f)
 			return rc;
 
 		instr = cfgraph_instr_next(instr);
+	}
+
+	if ((flags & cpf_show_cfg) != cpf_none) {
+		rc = cfgraph_bblock_print_succs(bblock, f);
+		if (rc != EOK)
+			return rc;
 	}
 
 	return EOK;
@@ -208,6 +309,39 @@ cfgraph_bblock_t *cfgraph_bblock_next(cfgraph_bblock_t *cur)
 		return NULL;
 
 	return list_get_instance(link, cfgraph_bblock_t, lbblocks);
+}
+
+/** Create control flow graph arc.
+ *
+ * @param src Source block
+ * @param dest Destination block
+ * @return EOK on success or an error code
+ */
+int cfgraph_arc_create(cfgraph_bblock_t *src, cfgraph_bblock_t *dest)
+{
+	cfgraph_arc_t *arc;
+
+	arc = calloc(1, sizeof(cfgraph_arc_t));
+	if (arc == NULL)
+		return ENOMEM;
+
+	arc->src = src;
+	list_append(&arc->lsrc, &src->succs);
+	arc->dest = dest;
+	list_append(&arc->ldest, &dest->preds);
+
+	return EOK;
+}
+
+/** Destroy control flow graph arc.
+ *
+ * @param arc Arc
+ */
+void cfgraph_arc_destroy(cfgraph_arc_t *arc)
+{
+	list_remove(&arc->lsrc);
+	list_remove(&arc->ldest);
+	free(arc);
 }
 
 /** Return arc from first predecessor of basic block.
@@ -327,13 +461,45 @@ cfgraph_instr_t *cfgraph_instr_first(cfgraph_bblock_t *bblock)
 /** Return next instruction in basic block.
  *
  * @param cur Current instruction
- * @return Next instruction or @c NULL @a cur is the instruction
+ * @return Next instruction or @c NULL @a cur is the last instruction
  */
 cfgraph_instr_t *cfgraph_instr_next(cfgraph_instr_t *cur)
 {
 	link_t *link;
 
 	link = list_next(&cur->linstrs, &cur->bblock->instrs);
+	if (link == NULL)
+		return NULL;
+
+	return list_get_instance(link, cfgraph_instr_t, linstrs);
+}
+
+/** Return last instruction in basic block.
+ *
+ * @param bblock Basic block
+ * @return Last instruction or @c NULL if there are none
+ */
+cfgraph_instr_t *cfgraph_instr_last(cfgraph_bblock_t *bblock)
+{
+	link_t *link;
+
+	link = list_last(&bblock->instrs);
+	if (link == NULL)
+		return NULL;
+
+	return list_get_instance(link, cfgraph_instr_t, linstrs);
+}
+
+/** Return previous instruction in basic block.
+ *
+ * @param cur Current instruction
+ * @return Previous instruction or @c NULL @a cur is the first instruction
+ */
+cfgraph_instr_t *cfgraph_instr_prev(cfgraph_instr_t *cur)
+{
+	link_t *link;
+
+	link = list_prev(&cur->linstrs, &cur->bblock->instrs);
 	if (link == NULL)
 		return NULL;
 

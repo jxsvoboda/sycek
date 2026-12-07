@@ -136,6 +136,22 @@ static bool instr_has_width[] = {
 	[iri_zrext] = true
 };
 
+/** @c true iff instruction is a jump or return */
+static bool instr_is_jmpret[] = {
+	[iri_jmp] = true,
+	[iri_jnz] = true,
+	[iri_jz] = true,
+	[iri_ret] = true,
+	[iri_retv] = true
+};
+
+/** @c true iff instruction is an unconditional jump or return */
+static bool instr_is_uncond_jmpret[] = {
+	[iri_jmp] = true,
+	[iri_ret] = true,
+	[iri_retv] = true
+};
+
 /** Create IR module.
  *
  * @param rmodule Place to store pointer to new module.
@@ -1796,6 +1812,8 @@ int ir_lblock_print(ir_lblock_t *lblock, FILE *f)
 		rc = ir_lblock_entry_print(entry, f);
 		if (rc != EOK)
 			return rc;
+
+		entry = ir_lblock_next(entry);
 	}
 
 	return EOK;
@@ -2724,4 +2742,111 @@ void ir_texpr_destroy(ir_texpr_t *texpr)
 		ir_texpr_va_list_destroy(texpr);
 		break;
 	}
+}
+
+/** Determine if IR instruction is a jump or return instruction.
+ *
+ * @param instr IR instruction
+ * @return @c true iff @a instr is a jump or return
+ */
+bool ir_instr_is_jmpret(ir_instr_t *instr)
+{
+	return instr_is_jmpret[instr->itype];
+}
+
+/** Determine if IR instruction is an unconditional jump or return.
+ *
+ * @param instr IR instruction
+ * @reutrn @c true iff @a instr is an unconditional jump or return
+ */
+bool ir_instr_is_uncond_jmpret(ir_instr_t *instr)
+{
+	return instr_is_uncond_jmpret[instr->itype];
+}
+
+/** Return label to which instruction jump or @c NULL.
+ *
+ * @param instr Instruction
+ * @param tgt Place to store jump target or @c NULL if not a jump
+ * @return EOK on success, EINVAL if jump instruction has invalid operand
+ */
+int ir_instr_jump_target(ir_instr_t *instr, const char **rtgt)
+{
+	ir_oper_t *oper;
+	ir_oper_var_t *opvar;
+
+	switch (instr->itype) {
+	case iri_add:
+	case iri_and:
+	case iri_bnot:
+	case iri_call:
+	case iri_calli:
+	case iri_copy:
+	case iri_eq:
+	case iri_gt:
+	case iri_gtu:
+	case iri_gteq:
+	case iri_gteu:
+	case iri_imm:
+		oper = NULL;
+		break;
+	case iri_jmp:
+		oper = instr->op1;
+		break;
+	case iri_jnz:
+	case iri_jz:
+		oper = instr->op2;
+		break;
+	case iri_lt:
+	case iri_ltu:
+	case iri_lteq:
+	case iri_lteu:
+	case iri_lvarptr:
+	case iri_mul:
+	case iri_neg:
+	case iri_neq:
+	case iri_nop:
+	case iri_or:
+	case iri_ptrdiff:
+	case iri_ptridx:
+	case iri_read:
+	case iri_reccopy:
+	case iri_recmbr:
+	case iri_ret:
+	case iri_retv:
+	case iri_sdiv:
+	case iri_sgnext:
+	case iri_shl:
+	case iri_shra:
+	case iri_shrl:
+	case iri_smod:
+	case iri_sub:
+	case iri_trunc:
+	case iri_udiv:
+	case iri_umod:
+	case iri_vaarg:
+	case iri_vaend:
+	case iri_vacopy:
+	case iri_varptr:
+	case iri_vastart:
+	case iri_write:
+	case iri_xor:
+	case iri_zrext:
+		oper = NULL;
+		break;
+	}
+
+	if (oper == NULL) {
+		*rtgt = NULL;
+		return EOK;
+	}
+
+	if (oper->optype != iro_var) {
+		(void)fprintf(stderr, "Invalid jump operand.\n");
+		return EINVAL;
+	}
+
+	opvar = (ir_oper_var_t *)oper->ext;
+	*rtgt = opvar->varname;
+	return EOK;
 }

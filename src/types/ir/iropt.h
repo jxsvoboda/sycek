@@ -32,7 +32,9 @@ typedef enum {
 	/** No flags */
 	irof_none = 0x0,
 	/** Dump code after each IR optimizer stage. */
-	irof_dump_stg = 0x1
+	irof_dump_stg = 0x1,
+	/** Show CFG node and arc annotations in dumped code. */
+	irof_show_cfg = 0x2
 } iropt_flags_t;
 
 #endif

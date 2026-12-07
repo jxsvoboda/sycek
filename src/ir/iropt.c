@@ -40,6 +40,7 @@
 static int iropt_proc_optimize(ir_proc_t *proc, iropt_flags_t flags)
 {
 	cfgraph_t *cfg;
+	cfgraph_print_flags_t pflags;
 	reachdef_t *reachdef;
 	int rc;
 
@@ -53,7 +54,12 @@ static int iropt_proc_optimize(ir_proc_t *proc, iropt_flags_t flags)
 
 	if ((flags & irof_dump_stg) != irof_none) {
 		printf("iropt_proc_optimize(ident='%s')\n", proc->ident);
-		rc = cfgraph_print(cfg, stdout);
+
+		pflags = cpf_none;
+		if ((flags & irof_show_cfg) != irof_none)
+			pflags |= cpf_show_cfg;
+
+		rc = cfgraph_print(cfg, pflags, stdout);
 		if (rc != EOK) {
 			cfgraph_destroy(cfg);
 			return rc;
@@ -81,7 +87,6 @@ static int iropt_decln_optimize(ir_decln_t *decln, iropt_flags_t flags)
 {
 	int rc;
 
-	rc = EINVAL;
 	switch (decln->dtype) {
 	case ird_proc:
 		rc = iropt_proc_optimize((ir_proc_t *) decln->ext, flags);

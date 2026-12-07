@@ -124,4 +124,12 @@ typedef struct cfgraph_ic_ops {
 	int (*instr_print)(void *, void *, FILE *);
 } cfgraph_ic_ops_t;
 
+/** Control flow graph printing flags */
+typedef enum {
+	/** No flags */
+	cpf_none = 0x0,
+	/** Annotate control flow graph nodes and arcs */
+	cpf_show_cfg = 0x1
+} cfgraph_print_flags_t;
+
 #endif
