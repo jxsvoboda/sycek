@@ -401,6 +401,7 @@ The following code generation options are available:
 The following optimizer options are available:
 
  * `--dump-opt-ir` Dump code after each IR optimization stage
+ * `--show-cfg` Show CFG node and arc annotations in code
 
 The following linker options are available:
 
