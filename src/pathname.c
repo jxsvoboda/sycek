@@ -41,7 +41,7 @@
  */
 char *pathname_get_dirname(const char *pathname)
 {
-	char *sep;
+	const char *sep;
 	char *dirname;
 	size_t off;
 

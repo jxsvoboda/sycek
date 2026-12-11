@@ -55,7 +55,7 @@ static int disassemble_file(const char *fname)
 	z80_decode_t *decode = NULL;
 	int rc;
 	FILE *f = NULL;
-	char *ext;
+	const char *ext;
 
 	ext = strrchr(fname, '.');
 	if (ext == NULL) {

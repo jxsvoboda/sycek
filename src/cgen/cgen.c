@@ -22223,7 +22223,6 @@ static int cgen_fun_lvalue_args(cgen_proc_t *cgproc, comp_tok_t *ident,
 	comp_tok_t *caident;
 	const char *cident;
 	unsigned next_var;
-	unsigned argidx;
 	cgen_eres_t ares;
 	cgen_eres_t vres;
 	int rc;
@@ -22240,7 +22239,6 @@ static int cgen_fun_lvalue_args(cgen_proc_t *cgproc, comp_tok_t *ident,
 	/* Arguments */
 	dtarg = cgtype_func_first(dtfunc);
 	arg = ast_dfun_first(dfun);
-	argidx = 1;
 	while (dtarg != NULL) {
 		aident = ast_decl_get_ident(arg->decl);
 		caident = (comp_tok_t *) aident->data;
@@ -22342,7 +22340,6 @@ static int cgen_fun_lvalue_args(cgen_proc_t *cgproc, comp_tok_t *ident,
 		free(arg_ident);
 		arg_ident = NULL;
 
-		++argidx;
 		dtarg = cgtype_func_next(dtarg);
 		arg = ast_dfun_next(arg);
 	}
@@ -24302,15 +24299,11 @@ error:
 static int cgen_init_dentries_array(cgen_t *cgen, cgtype_array_t *tarray,
     comp_tok_t *itok, ast_cinit_elem_t **elem, cgen_init_t *parent)
 {
-	uint64_t i;
 	uint64_t dsg;
 	cgen_init_t *init = NULL;
 	cgtype_t *cgtype;
-	size_t entries;
 	int rc;
 
-	i = 0;
-	entries = 0;
 	while (*elem != NULL) {
 		dsg = parent->next;
 		rc = cgen_init_lookup(cgen, parent, &tarray->cgtype, *elem,
@@ -24332,8 +24325,6 @@ static int cgen_init_dentries_array(cgen_t *cgen, cgtype_array_t *tarray,
 		    elem, init);
 		if (rc != EOK)
 			goto error;
-		++i;
-		++entries;
 	}
 
 	return EOK;
@@ -24353,14 +24344,12 @@ error:
 static int cgen_init_dentries_record(cgen_t *cgen, cgtype_record_t *trecord,
     comp_tok_t *itok, ast_cinit_elem_t **elem, cgen_init_t *parent)
 {
-	uint64_t i;
 	cgen_init_t *init = NULL;
 	cgtype_t *cgtype;
 	cgen_rec_elem_t *relem;
 	uint8_t width;
 	int rc;
 
-	i = 0;
 	while (*elem != NULL) {
 		relem = parent->next_elem;
 		/* Bit width or zero if not a bitfield */
@@ -24395,7 +24384,6 @@ static int cgen_init_dentries_record(cgen_t *cgen, cgtype_record_t *trecord,
 		    elem, init);
 		if (rc != EOK)
 			goto error;
-		++i;
 	}
 
 	return EOK;

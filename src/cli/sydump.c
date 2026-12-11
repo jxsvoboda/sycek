@@ -51,7 +51,7 @@ static int dump_obj_file(const char *fname)
 	obj_object_t *object = NULL;
 	int rc;
 	FILE *f = NULL;
-	char *ext;
+	const char *ext;
 
 	ext = strrchr(fname, '.');
 	if (ext == NULL) {

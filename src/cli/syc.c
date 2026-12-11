@@ -92,7 +92,7 @@ static void print_syntax(void)
 static int ext_replace(const char *fname, const char *newext,
     char **rnewname)
 {
-	char *period;
+	const char *period;
 	char *basename = NULL;
 	char *newname = NULL;
 	size_t nchars;
@@ -137,7 +137,7 @@ error:
  */
 static int ext_remove(const char *fname, char **rnewname)
 {
-	char *period;
+	const char *period;
 	char *basename = NULL;
 	size_t nchars;
 
@@ -233,7 +233,7 @@ static int compile_file(comp_t *comp, const char *fname, comp_flags_t flags,
 	char *outfname = NULL;
 	char *mapfname = NULL;
 	char *progname = NULL;
-	char *ext;
+	const char *ext;
 
 	ext = strrchr(fname, '.');
 	if (ext == NULL) {

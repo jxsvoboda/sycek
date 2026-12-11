@@ -2120,17 +2120,14 @@ static int preproc_process_directive(preproc_t *preproc)
 static int preproc_process_line_begin(preproc_t *preproc)
 {
 	char *p;
-	size_t ws_cnt;
 	int rc;
 
 	/* Process whitespace at begining of line. */
-	ws_cnt = 0;
 	while (!preproc_is_eof(preproc) && !preproc_is_error(preproc)) {
 		p = preproc_chars(preproc);
 		if (p[0] != ' ' && p[0] != '\t')
 			break;
 
-		++ws_cnt;
 		preproc_advance(preproc, 1);
 	}
 
