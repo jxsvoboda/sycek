@@ -160,7 +160,7 @@ static bool ircfg_bblock_uncond_jmpret(cfgraph_bblock_t *bblock)
 
 	instr = cfgraph_instr_last(bblock);
 	entry = (ir_lblock_entry_t *)instr->icdata;
-	if (!entry->instr)
+	if (entry->instr == NULL)
 		return false;
 
 	return ir_instr_is_uncond_jmpret(entry->instr);
@@ -181,7 +181,7 @@ static int ircfg_bblock_add_succs(cfgraph_bblock_t *bblock)
 
 	instr = cfgraph_instr_last(bblock);
 	entry = (ir_lblock_entry_t *)instr->icdata;
-	if (!entry->instr)
+	if (entry->instr == NULL)
 		return EOK;
 
 	dlabel = NULL;
