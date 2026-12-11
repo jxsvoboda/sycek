@@ -31,7 +31,7 @@
 #include <types/opt/cfgraph.h>
 #include <types/opt/mapvarset.h>
 
-extern int map_varset_create(cfgraph_t *, uint32_t, map_varset_t **);
+extern int map_varset_create(cfgraph_t *, uint32_t, uint32_t, map_varset_t **);
 extern void map_varset_destroy(map_varset_t *);
 
 #endif

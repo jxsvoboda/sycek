@@ -71,11 +71,11 @@ int reachdef_compute(cfgraph_t *cfg, reachdef_t **rreachdef)
 	if (rc != EOK)
 		goto error;
 
-	rc = map_varset_create(cfg, cfg->next_bb_idx, &rdin);
+	rc = map_varset_create(cfg, cfg->next_bb_idx, cfg->nvars, &rdin);
 	if (rc != EOK)
 		goto error;
 
-	rc = map_varset_create(cfg, cfg->next_bb_idx, &rdout);
+	rc = map_varset_create(cfg, cfg->next_bb_idx, cfg->nvars, &rdout);
 	if (rc != EOK)
 		goto error;
 
@@ -137,6 +137,7 @@ int reachdef_compute(cfgraph_t *cfg, reachdef_t **rreachdef)
 
 	cfgraph_bblock_operands_destroy(bbop);
 	bitset_destroy(oldout);
+	bitset_destroy(tmp);
 	map_varset_destroy(rdin);
 	map_varset_destroy(rdout);
 	cfgraph_worklist_destroy(changed);
@@ -156,4 +157,16 @@ error:
 	if (changed != NULL)
 		cfgraph_worklist_destroy(changed);
 	return rc;
+}
+
+/** Destroy reaching definitions.
+ *
+ * @param reachedf Reaching definitions or @c NULL
+ */
+void reachdef_destroy(reachdef_t *reachdef)
+{
+	if (reachdef == NULL)
+		return;
+
+	free(reachdef);
 }

@@ -43,7 +43,7 @@ int bitset_create(uint32_t nbits, bitset_t **rbitset)
 	if (bitset == NULL)
 		return ENOMEM;
 
-	bitset->bufsz = (size_t)(nbits / bitset_bpw);
+	bitset->bufsz = (size_t)((nbits + bitset_bpw - 1) / bitset_bpw);
 	bitset->buf = calloc(bitset->bufsz, sizeof(uint64_t));
 	if (bitset->buf == NULL) {
 		free(bitset);

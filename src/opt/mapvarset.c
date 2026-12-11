@@ -24,6 +24,7 @@
  * Map indices to sets of variables
  */
 
+#include <adt/bitset.h>
 #include <assert.h>
 #include <merrno.h>
 #include <opt/cfgraph.h>
@@ -34,17 +35,22 @@
  *
  * @param cfg Control flow graph
  * @param max_idx Maximum index
+ * @param nvars Number of variables
  * @param rmap Place to store pointer to new varset map.
  * @return EOk on success or an error code
  */
-int map_varset_create(cfgraph_t *cfg, uint32_t max_idx, map_varset_t **rmap)
+int map_varset_create(cfgraph_t *cfg, uint32_t max_idx, uint32_t nvars,
+    map_varset_t **rmap)
 {
 	map_varset_t *map;
+	uint32_t i;
+	int rc;
 
 	map = calloc(1, sizeof(map_varset_t));
 	if (map == NULL)
 		return ENOMEM;
 
+	map->max_idx = max_idx;
 	map->cfgraph = cfg;
 	map->varset = calloc((size_t)max_idx, sizeof(bitset_t *));
 	if (map->varset == NULL) {
@@ -52,8 +58,17 @@ int map_varset_create(cfgraph_t *cfg, uint32_t max_idx, map_varset_t **rmap)
 		return ENOMEM;
 	}
 
+	for (i = 0; i < max_idx; i++) {
+		rc = bitset_create(nvars, &map->varset[i]);
+		if (rc != EOK)
+			goto error;
+	}
+
 	*rmap = map;
 	return EOK;
+error:
+	map_varset_destroy(map);
+	return rc;
 }
 
 /** Destroy varset map.
@@ -62,8 +77,15 @@ int map_varset_create(cfgraph_t *cfg, uint32_t max_idx, map_varset_t **rmap)
  */
 void map_varset_destroy(map_varset_t *map)
 {
+	uint32_t i;
+
 	if (map == NULL)
 		return;
+
+	for (i = 0; i < map->max_idx; i++) {
+		if (map->varset[i] != NULL)
+			bitset_destroy(map->varset[i]);
+	}
 
 	free(map->varset);
 	free(map);

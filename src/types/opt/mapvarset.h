@@ -33,6 +33,8 @@
 typedef struct map_varset {
 	/** Control flow graph whose basic blocks are the domain. */
 	struct cfgraph *cfgraph;
+	/** Maximum index + 1. */
+	uint32_t max_idx;
 	/** An array of bitsets, each representing subset of CFG's variables
 	 * for a patricular index (e.g., basic block, instruction)
 	 */

@@ -31,5 +31,6 @@
 #include <types/opt/reachdef.h>
 
 int reachdef_compute(cfgraph_t *, reachdef_t **);
+void reachdef_destroy(reachdef_t *);
 
 #endif

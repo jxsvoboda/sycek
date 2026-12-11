@@ -53,7 +53,7 @@ static int iropt_proc_optimize(ir_proc_t *proc, iropt_flags_t flags)
 		return rc;
 
 	if ((flags & irof_dump_stg) != irof_none) {
-		printf("iropt_proc_optimize(ident='%s')\n", proc->ident);
+		(void)printf("iropt_proc_optimize(ident='%s')\n", proc->ident);
 
 		pflags = cpf_none;
 		if ((flags & irof_show_cfg) != irof_none)
@@ -66,13 +66,13 @@ static int iropt_proc_optimize(ir_proc_t *proc, iropt_flags_t flags)
 		}
 	}
 
-	rc = 0 && reachdef_compute(cfg, &reachdef);
+	rc = reachdef_compute(cfg, &reachdef);
 	if (rc != EOK) {
 		cfgraph_destroy(cfg);
 		return rc;
 	}
 
-	// reachdef_destroy(reachdef);
+	reachdef_destroy(reachdef);
 	cfgraph_destroy(cfg);
 	return EOK;
 }

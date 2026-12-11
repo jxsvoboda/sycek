@@ -56,7 +56,7 @@ int cfgraph_create(cfgraph_ic_ops_t *ic_ops, void *ic_arg, cfgraph_t **rcfg)
 	cfg->ic_arg = ic_arg;
 	list_initialize(&cfg->bblocks);
 	cfg->next_bb_idx = 0;
-	cfg->nvars = 10; /* XXX */
+	cfg->nvars = 1; /* XXX */
 
 	*rcfg = cfg;
 	return EOK;
@@ -553,13 +553,18 @@ static int cfgraph_bblock_operands_create(cfgraph_t *cfg,
 	if (operands == NULL)
 		return ENOMEM;
 
-	rc = map_varset_create(cfg, cfg->next_bb_idx, &operands->gen);
+	rc = map_varset_create(cfg, cfg->next_bb_idx, cfg->nvars,
+	    &operands->gen);
 	if (rc != EOK)
 		goto error;
 
-	rc = map_varset_create(cfg, cfg->next_bb_idx, &operands->kill);
+
+	rc = map_varset_create(cfg, cfg->next_bb_idx, cfg->nvars,
+	    &operands->kill);
 	if (rc != EOK)
 		goto error;
+
+	/* For each basic block, create varsets. */
 
 	*roperands = operands;
 	return EOK;
