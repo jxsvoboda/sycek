@@ -33,6 +33,8 @@
 extern int cfgraph_create(cfgraph_ic_ops_t *, void *, cfgraph_t **);
 extern void cfgraph_destroy(cfgraph_t *);
 extern int cfgraph_print(cfgraph_t *, cfgraph_print_flags_t, FILE *);
+extern int cfgraph_var_create(cfgraph_t *, const char *);
+extern int cfgraph_var_find(cfgraph_t *, const char *, uint32_t *);
 extern int cfgraph_bblock_create(cfgraph_t *, cfgraph_bblock_t **);
 extern void cfgraph_bblock_destroy(cfgraph_bblock_t *);
 extern int cfgraph_bblock_print(cfgraph_bblock_t *, cfgraph_print_flags_t,
@@ -48,11 +50,13 @@ extern cfgraph_arc_t *cfgraph_succ_next(cfgraph_arc_t *);
 extern int cfgraph_instr_create(cfgraph_bblock_t *, void *);
 extern void cfgraph_instr_destroy(cfgraph_instr_t *);
 extern int cfgraph_instr_print(cfgraph_instr_t *, FILE *);
+extern int cfgraph_instr_get_out(cfgraph_instr_t *, uint32_t, const char **);
+extern int cfgraph_instr_get_clob(cfgraph_instr_t *, uint32_t, const char **);
 extern cfgraph_instr_t *cfgraph_instr_first(cfgraph_bblock_t *);
 extern cfgraph_instr_t *cfgraph_instr_next(cfgraph_instr_t *);
 extern cfgraph_instr_t *cfgraph_instr_last(cfgraph_bblock_t *);
 extern cfgraph_instr_t *cfgraph_instr_prev(cfgraph_instr_t *);
-extern void cfgraph_instr_get_operands(cfgraph_instr_t *,
+extern int cfgraph_instr_get_operands(cfgraph_instr_t *,
     cfgraph_instr_operands_t *);
 extern int cfgraph_get_bblock_operands(cfgraph_t *,
     cfgraph_bblock_operands_t **);
@@ -66,5 +70,6 @@ extern int cfgraph_instr_operands_create(cfgraph_t *,
 extern void cfgraph_instr_operands_destroy(cfgraph_instr_operands_t *);
 extern void cfgraph_worklist_remove_first(cfgraph_worklist_t *);
 extern int cfgraph_worklist_insert_all(cfgraph_worklist_t *, cfgraph_t *);
+extern int cfgraph_varset_print(cfgraph_t *, bitset_t *, FILE *);
 
 #endif

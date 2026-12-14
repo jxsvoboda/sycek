@@ -137,5 +137,7 @@ extern void ir_texpr_destroy(ir_texpr_t *);
 extern bool ir_instr_is_jmpret(ir_instr_t *);
 extern bool ir_instr_is_uncond_jmpret(ir_instr_t *);
 extern int ir_instr_jump_target(ir_instr_t *, const char **);
+extern int ir_instr_get_var(ir_instr_t *, uint16_t, const char **);
+extern const char *ir_instr_get_gen_var(ir_instr_t *);
 
 #endif

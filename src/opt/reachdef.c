@@ -39,7 +39,7 @@
  */
 int reachdef_compute(cfgraph_t *cfg, reachdef_t **rreachdef)
 {
-	reachdef_t *reachdef = NULL;
+	reachdef_t *rd = NULL;
 	cfgraph_bblock_operands_t *bbop = NULL;
 	cfgraph_worklist_t *changed = NULL;
 	cfgraph_bblock_t *block;
@@ -48,13 +48,11 @@ int reachdef_compute(cfgraph_t *cfg, reachdef_t **rreachdef)
 	cfgraph_arc_t *succ;
 	bitset_t *oldout = NULL;
 	bitset_t *tmp = NULL;
-	map_varset_t *rdin = NULL;
-	map_varset_t *rdout = NULL;
 	int cmp;
 	int rc;
 
-	reachdef = calloc(1, sizeof(reachdef_t));
-	if (reachdef == NULL) {
+	rd = calloc(1, sizeof(reachdef_t));
+	if (rd == NULL) {
 		rc = ENOMEM;
 		goto error;
 	}
@@ -71,11 +69,11 @@ int reachdef_compute(cfgraph_t *cfg, reachdef_t **rreachdef)
 	if (rc != EOK)
 		goto error;
 
-	rc = map_varset_create(cfg, cfg->next_bb_idx, cfg->nvars, &rdin);
+	rc = map_varset_create(cfg, cfg->next_bb_idx, cfg->nvars, &rd->bbin);
 	if (rc != EOK)
 		goto error;
 
-	rc = map_varset_create(cfg, cfg->next_bb_idx, cfg->nvars, &rdout);
+	rc = map_varset_create(cfg, cfg->next_bb_idx, cfg->nvars, &rd->bbout);
 	if (rc != EOK)
 		goto error;
 
@@ -93,7 +91,7 @@ int reachdef_compute(cfgraph_t *cfg, reachdef_t **rreachdef)
 		cfgraph_worklist_remove_first(changed);
 
 		/* IN[block] := emptyset */
-		bitset_empty(rdin->varset[(size_t)block->idx]);
+		bitset_empty(rd->bbin->varset[(size_t)block->idx]);
 
 		/*
 		 * Calculate IN[block] from predecessors' OUT[pred].
@@ -103,23 +101,23 @@ int reachdef_compute(cfgraph_t *cfg, reachdef_t **rreachdef)
 			pblock = pred->src;
 
 			// IN[block] = IN[block] U OUT[pred]
-			bitset_union_2(rdout->varset[(size_t)pblock->idx],
-			    rdin->varset[(size_t)block->idx]);
+			bitset_union_2(rd->bbout->varset[(size_t)pblock->idx],
+			    rd->bbin->varset[(size_t)block->idx]);
 
 			pred = cfgraph_pred_next(pred);
 		}
 
 		/* oldout := OUT[block] */
-		bitset_copy(rdout->varset[(size_t)block->idx], oldout);
+		bitset_copy(rd->bbout->varset[(size_t)block->idx], oldout);
 
 		/* OUT[block] := GEN[block] U (IN[block] - KILL[block]) */
-		bitset_diff_3(rdin->varset[(size_t)block->idx],
+		bitset_diff_3(rd->bbin->varset[(size_t)block->idx],
 		    bbop->kill->varset[(size_t)block->idx], tmp);
 		bitset_union_3(bbop->gen->varset[(size_t)block->idx],
-		    tmp, rdout->varset[(size_t)block->idx]);
+		    tmp, rd->bbout->varset[(size_t)block->idx]);
 
 		/* if (OUT[block] != oldout) */
-		cmp = bitset_cmp(rdout->varset[(size_t)block->idx],
+		cmp = bitset_cmp(rd->bbout->varset[(size_t)block->idx],
 		    oldout);
 		if (cmp != 0) {
 			succ = cfgraph_succ_first(block);
@@ -138,22 +136,20 @@ int reachdef_compute(cfgraph_t *cfg, reachdef_t **rreachdef)
 	cfgraph_bblock_operands_destroy(bbop);
 	bitset_destroy(oldout);
 	bitset_destroy(tmp);
-	map_varset_destroy(rdin);
-	map_varset_destroy(rdout);
 	cfgraph_worklist_destroy(changed);
-	*rreachdef = reachdef;
+	*rreachdef = rd;
 	return EOK;
 error:
 	if (bbop != NULL)
 		cfgraph_bblock_operands_destroy(bbop);
 	if (oldout != NULL)
 		bitset_destroy(oldout);
-	if (rdin != NULL)
-		map_varset_destroy(rdin);
-	if (rdout != NULL)
-		map_varset_destroy(rdout);
-	if (reachdef != NULL)
-		free(reachdef);
+	if (rd != NULL && rd->bbin != NULL)
+		map_varset_destroy(rd->bbin);
+	if (rd != NULL && rd->bbout != NULL)
+		map_varset_destroy(rd->bbout);
+	if (rd != NULL)
+		free(rd);
 	if (changed != NULL)
 		cfgraph_worklist_destroy(changed);
 	return rc;
@@ -168,5 +164,7 @@ void reachdef_destroy(reachdef_t *reachdef)
 	if (reachdef == NULL)
 		return;
 
+	map_varset_destroy(reachdef->bbin);
+	map_varset_destroy(reachdef->bbout);
 	free(reachdef);
 }

@@ -26,6 +26,7 @@
 
 #include <adt/bitset.h>
 #include <assert.h>
+#include <inttypes.h>
 #include <merrno.h>
 #include <opt/cfgraph.h>
 #include <opt/mapvarset.h>

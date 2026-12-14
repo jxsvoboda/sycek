@@ -31,6 +31,9 @@
 #include <opt/cfgraph.h>
 #include <opt/reachdef.h>
 
+static int iropt_bblock_print(cfgraph_bblock_t *, reachdef_t *, FILE *);
+static int iropt_cfg_print(cfgraph_t *, reachdef_t *, FILE *);
+
 /** Optimize IR procedure.
  *
  * @param proc IR procedure
@@ -70,6 +73,12 @@ static int iropt_proc_optimize(ir_proc_t *proc, iropt_flags_t flags)
 	if (rc != EOK) {
 		cfgraph_destroy(cfg);
 		return rc;
+	}
+
+	if ((flags & irof_dump_step) != irof_none) {
+		rc = iropt_cfg_print(cfg, reachdef, stdout);
+		if (rc != EOK)
+			return rc;
 	}
 
 	reachdef_destroy(reachdef);
@@ -120,6 +129,83 @@ int iropt_module_optimize(ir_module_t *module, iropt_flags_t flags)
 			return rc;
 
 		decln = ir_module_next(decln);
+	}
+
+	return EOK;
+}
+
+/** Print basic block.
+ *
+ * @param bblock Basic block
+ * @param reachdef Reaching definitions
+ * @param f Output file
+ * @return EOK on success or an error code.
+ */
+static int iropt_bblock_print(cfgraph_bblock_t *bblock, reachdef_t *reachdef,
+    FILE *f)
+{
+	cfgraph_instr_t *instr;
+	int rc;
+	int rv;
+
+	rv = fprintf(f, "/* BB in: ");
+	if (rv < 0)
+		return EIO;
+
+	rc = cfgraph_varset_print(bblock->cfg,
+	    reachdef->bbin->varset[bblock->idx], f);
+	if (rc != EOK)
+		return rc;
+
+	rv = fprintf(f, " */\n");
+	if (rv < 0)
+		return EIO;
+
+	instr = cfgraph_instr_first(bblock);
+	while (instr != NULL) {
+		rc = cfgraph_instr_print(instr, f);
+		if (rc != EOK)
+			return rc;
+
+		instr = cfgraph_instr_next(instr);
+	}
+
+	rv = fprintf(f, "/* BB out: ");
+	if (rv < 0)
+		return EIO;
+
+	rc = cfgraph_varset_print(bblock->cfg,
+	    reachdef->bbout->varset[bblock->idx], f);
+	if (rc != EOK)
+		return rc;
+
+	rv = fprintf(f, " */\n");
+	if (rv < 0)
+		return EIO;
+
+	return EOK;
+}
+
+/** Print control flow graph.
+ *
+ * @param cfg Control flow graph
+ * @param reachdef Reaching definitions
+ * @param f Output file
+ * @return EOK on success or an error code.
+ */
+static int iropt_cfg_print(cfgraph_t *cfg, reachdef_t *reachdef,
+    FILE *f)
+{
+	cfgraph_bblock_t *bblock;
+	int rc;
+
+	bblock = cfgraph_bblock_first(cfg);
+	while (bblock != NULL) {
+		rc = iropt_bblock_print(bblock, reachdef, f);
+		if (rc != EOK)
+			return rc;
+
+		bblock = cfgraph_bblock_next(bblock);
 	}
 
 	return EOK;

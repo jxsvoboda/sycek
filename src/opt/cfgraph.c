@@ -36,6 +36,7 @@
 #include <opt/cfgraph.h>
 #include <opt/mapvarset.h>
 #include <stdlib.h>
+#include <string.h>
 
 /** Create control flow graph.
  *
@@ -52,11 +53,18 @@ int cfgraph_create(cfgraph_ic_ops_t *ic_ops, void *ic_arg, cfgraph_t **rcfg)
 	if (cfg == NULL)
 		return ENOMEM;
 
+	cfg->vars = calloc(1, sizeof(char *));
+	if (cfg->vars == NULL) {
+		free(cfg);
+		return ENOMEM;
+	}
+
 	cfg->ic_ops = ic_ops;
 	cfg->ic_arg = ic_arg;
 	list_initialize(&cfg->bblocks);
 	cfg->next_bb_idx = 0;
-	cfg->nvars = 1; /* XXX */
+	cfg->nvar_alloc = 1;
+	cfg->nvars = 0;
 
 	*rcfg = cfg;
 	return EOK;
@@ -69,6 +77,7 @@ int cfgraph_create(cfgraph_ic_ops_t *ic_ops, void *ic_arg, cfgraph_t **rcfg)
 void cfgraph_destroy(cfgraph_t *cfg)
 {
 	cfgraph_bblock_t *bblock;
+	uint32_t i;
 
 	if (cfg == NULL)
 		return;
@@ -79,6 +88,9 @@ void cfgraph_destroy(cfgraph_t *cfg)
 		bblock = cfgraph_bblock_first(cfg);
 	}
 
+	for (i = 0; i < cfg->nvars; i++)
+		free(cfg->vars[i]);
+	free(cfg->vars);
 	free(cfg);
 }
 
@@ -104,6 +116,56 @@ int cfgraph_print(cfgraph_t *cfg, cfgraph_print_flags_t flags, FILE *f)
 	}
 
 	return EOK;
+}
+
+/** Create CFG variable.
+ *
+ * @param cfg Control flow graph
+ * @param varname Variable name
+ * @return EOK on success or an error code
+ */
+int cfgraph_var_create(cfgraph_t *cfg, const char *varname)
+{
+	char **p;
+	char *dname;
+
+	if (cfg->nvars >= cfg->nvar_alloc) {
+		p = (char **)realloc(cfg->vars, (size_t)cfg->nvar_alloc * 2 *
+		    sizeof(char **));
+		if (p == NULL)
+			return ENOMEM;
+
+		cfg->vars = p;
+		cfg->nvar_alloc = cfg->nvar_alloc * 2;
+	}
+
+	dname = strdup(varname);
+	if (dname == NULL)
+		return ENOMEM;
+
+	cfg->vars[(size_t)cfg->nvars++] = dname;
+	return EOK;
+}
+
+/** Find variable by name.
+ *
+ * @param cfg Control flow graph
+ * @param varname Variable name
+ * @param ridx Place to store variable index, if found.
+ * @return EOK on success, ENOENT if not found.
+ */
+int cfgraph_var_find(cfgraph_t *cfg, const char *varname, uint32_t *ridx)
+{
+	uint32_t i;
+
+	for (i = 0; i < cfg->nvars; i++) {
+		if (strcmp(cfg->vars[i], varname) == 0) {
+			*ridx = i;
+			return EOK;
+		}
+	}
+
+	return ENOENT;
 }
 
 /** Create basic block.
@@ -519,22 +581,104 @@ int cfgraph_instr_print(cfgraph_instr_t *instr, FILE *f)
 	return cfg->ic_ops->instr_print(cfg->ic_arg, instr->icdata, f);
 }
 
-/*** XXX Compute instruction operands (GEN/KILL sets).
+/** Get variables set by instruction.
+ *
+ * @param instr Instruction
+ * @param pos Variable index (zero-based)
+ * @return EOK on success, EDOM if pos is beyond the last valid position,
+ *         EINVAL if instruction is not valid.
+ */
+int cfgraph_instr_get_out(cfgraph_instr_t *instr, uint32_t pos,
+    const char **rvarname)
+{
+	cfgraph_t *cfg = instr->bblock->cfg;
+
+	return cfg->ic_ops->instr_get_out(cfg->ic_arg, instr->icdata, pos,
+	    rvarname);
+}
+
+/** Get variables clobbered by instruction.
+ *
+ * @param instr Instruction
+ * @param pos Variable index (zero-based)
+ * @return EOK on success, EDOM if pos is beyond the last valid position,
+ *         EINVAL if instruction is not valid.
+ */
+int cfgraph_instr_get_clob(cfgraph_instr_t *instr, uint32_t pos,
+    const char **rvarname)
+{
+	cfgraph_t *cfg = instr->bblock->cfg;
+
+	return cfg->ic_ops->instr_get_clob(cfg->ic_arg, instr->icdata, pos,
+	    rvarname);
+}
+
+/*** Compute instruction operands (GEN/KILL sets).
  *
  * @param instr Instruction
  * @param opbuf Operands structure where to store the information
+ * @return EOK on success or an error code
  */
-void cfgraph_instr_get_operands(cfgraph_instr_t *instr,
+int cfgraph_instr_get_operands(cfgraph_instr_t *instr,
     cfgraph_instr_operands_t *opbuf)
 {
-	(void)instr;
+	cfgraph_t *cfg = instr->bblock->cfg;
+	uint32_t pos;
+	uint32_t vidx;
+	const char *varname;
+	int rc;
 
+	/* Compute gen bitset. */
 	bitset_empty(opbuf->gen);
-	bitset_empty(opbuf->kill);
+	pos = 0;
+	while (true) {
+		rc = cfgraph_instr_get_out(instr, pos, &varname);
+		if (rc != EOK && rc != EDOM)
+			return rc;
+		if (rc != EOK)
+			break;
 
-	/* XXX */
-	bitset_set(opbuf->gen, 0, 1);
-	bitset_set(opbuf->kill, 1, 1);
+		rc = cfgraph_var_find(cfg, varname, &vidx);
+		if (rc != EOK) {
+			/*
+			 * Note: this should not happen. CFG variable list
+			 * should contain all variables used in instructions
+			 */
+			(void)fprintf(stderr, "IR variable '%s' not found.\n",
+			    varname);
+			return EINVAL;
+		}
+
+		bitset_set(opbuf->gen, vidx, 1);
+		++pos;
+	}
+
+	/* Compute gen bitset. */
+	bitset_empty(opbuf->kill);
+	pos = 0;
+	while (true) {
+		rc = cfgraph_instr_get_clob(instr, pos, &varname);
+		if (rc != EOK && rc != EDOM)
+			return rc;
+		if (rc != EOK)
+			break;
+
+		rc = cfgraph_var_find(cfg, varname, &vidx);
+		if (rc != EOK) {
+			/*
+			 * Note: this should not happen. CFG variable list
+			 * should contain all variables used in instructions
+			 */
+			(void)fprintf(stderr, "IR variable '%s' not found.\n",
+			    varname);
+			return EINVAL;
+		}
+
+		bitset_set(opbuf->kill, vidx, 1);
+		++pos;
+	}
+
+	return EOK;
 }
 
 /** Create basic block operand information structure.
@@ -557,7 +701,6 @@ static int cfgraph_bblock_operands_create(cfgraph_t *cfg,
 	    &operands->gen);
 	if (rc != EOK)
 		goto error;
-
 
 	rc = map_varset_create(cfg, cfg->next_bb_idx, cfg->nvars,
 	    &operands->kill);
@@ -604,7 +747,9 @@ int cfgraph_get_bblock_operands(cfgraph_t *cfg,
 		instr = cfgraph_instr_first(bblock);
 		while (instr != NULL) {
 			/* Get instruction GEN/KILL sets. */
-			cfgraph_instr_get_operands(instr, iop);
+			rc = cfgraph_instr_get_operands(instr, iop);
+			if (rc != EOK)
+				return rc;
 
 			/* GEN[b] := (GEN[b] - KILL[i]) U GEN[i] */
 			bitset_diff_2(iop->kill,
@@ -797,4 +942,37 @@ void cfgraph_instr_operands_destroy(cfgraph_instr_operands_t *operands)
 	bitset_destroy(operands->gen);
 	bitset_destroy(operands->kill);
 	free(operands);
+}
+
+/** Print varset.
+ *
+ * @param cfg Control flow graph
+ * @param varset Bitset of variables
+ */
+int cfgraph_varset_print(cfgraph_t *cfg, bitset_t *varset, FILE *f)
+{
+	uint32_t i;
+	uint8_t v;
+	bool first;
+	int rv;
+
+	first = true;
+	for (i = 0; i < cfg->nvars; i++) {
+		v = bitset_get(varset, i);
+		if (v != 0) {
+			if (!first) {
+				rv = fputs(", ", f);
+				if (rv < 0)
+					return EIO;
+			} else {
+				first = false;
+			}
+
+			rv = fputs(cfg->vars[i], f);
+			if (rv < 0)
+				return EIO;
+		}
+	}
+
+	return EOK;
 }

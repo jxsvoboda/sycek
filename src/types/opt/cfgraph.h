@@ -41,6 +41,8 @@ typedef struct cfgraph {
 	uint32_t next_bb_idx;
 	/** Number of variables. */
 	uint32_t nvars;
+	/** Number of allocated entries in @c vars array */
+	uint32_t nvar_alloc;
 	/** List of variables */
 	char **vars;
 	/** IC-specific operations */
@@ -121,7 +123,12 @@ typedef struct {
 
 /** IC-specific operations */
 typedef struct cfgraph_ic_ops {
+	/** Print instruction. */
 	int (*instr_print)(void *, void *, FILE *);
+	/** Get variables set by instruction. */
+	int (*instr_get_out)(void *, void *, uint32_t, const char **);
+	/** Get variables clobbered by instruction. */
+	int (*instr_get_clob)(void *, void *, uint32_t, const char **);
 } cfgraph_ic_ops_t;
 
 /** Control flow graph printing flags */

@@ -72,6 +72,7 @@ static void print_syntax(void)
 	    "\t--int-promotion Enable integer promotion\n"
 	    "optimizer options:\n"
 	    "\t--dump-opt-ir Dump code after each IR optimization stage\n"
+	    "\t--dump-ostep-ir Dump code after each individual IR opt. step\n"
 	    "\t--show-cfg Show CFG node and arc annotations in code\n"
 	    "linker options:\n"
 	    "\t--no-link-range-error Disable link error if binary is "
@@ -722,6 +723,9 @@ int main(int argc, char *argv[])
 		} else if (strcmp(argv[i], "--dump-opt-ir") == 0) {
 			++i;
 			iroflags |= irof_dump_stg;
+		} else if (strcmp(argv[i], "--dump-ostep-ir") == 0) {
+			++i;
+			iroflags |= irof_dump_step;
 		} else if (strcmp(argv[i], "--show-cfg") == 0) {
 			++i;
 			iroflags |= irof_show_cfg;

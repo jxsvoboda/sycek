@@ -30,6 +30,8 @@
 /** Reaching definitions of a control flow graph. */
 typedef struct {
 	int dummy;
+	map_varset_t *bbin;
+	map_varset_t *bbout;
 } reachdef_t;
 
 #endif

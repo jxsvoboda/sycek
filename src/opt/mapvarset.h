@@ -28,6 +28,7 @@
 #define OPT_MAPVARSET_H
 
 #include <stdint.h>
+#include <stdio.h>
 #include <types/opt/cfgraph.h>
 #include <types/opt/mapvarset.h>
 

@@ -33,9 +33,13 @@
 #include <string.h>
 
 static int ircfg_instr_print(void *, void *, FILE *);
+static int ircfg_instr_get_out(void *, void *, uint32_t, const char **);
+static int ircfg_instr_get_clob(void *, void *, uint32_t, const char **);
 
 static cfgraph_ic_ops_t ircfg_ops = {
-	.instr_print = ircfg_instr_print
+	.instr_print = ircfg_instr_print,
+	.instr_get_out = ircfg_instr_get_out,
+	.instr_get_clob = ircfg_instr_get_clob
 };
 
 static bool ircfg_bblock_uncond_jmpret(cfgraph_bblock_t *);
@@ -55,6 +59,8 @@ int ircfg_create(ir_proc_t *proc, cfgraph_t **rcfg)
 	cfgraph_bblock_t *cur;
 	cfgraph_bblock_t *prev;
 	cfgraph_bblock_t *bblock;
+	const char *varname;
+	uint32_t var_idx;
 	bool block_start;
 	int rc;
 
@@ -94,6 +100,17 @@ int ircfg_create(ir_proc_t *proc, cfgraph_t **rcfg)
 			goto error;
 
 		if (entry->instr != NULL) {
+			varname = ir_instr_get_gen_var(entry->instr);
+			if (varname != NULL) {
+				rc = cfgraph_var_find(cfg, varname, &var_idx);
+				(void)var_idx;
+				if (rc != EOK) {
+					rc = cfgraph_var_create(cfg, varname);
+					if (rc != EOK)
+						goto error;
+				}
+			}
+
 			block_start = false;
 
 			/*
@@ -146,6 +163,66 @@ static int ircfg_instr_print(void *cfg_arg, void *instr_arg, FILE *outf)
 		return rc;
 
 	return EOK;
+}
+
+/** Get variables set by instruction.
+ *
+ * @param cfg_arg CFG-specific argument
+ * @param instr_arg Instruction-specific argument
+ * @param pos Variable index (starting with 0)
+ * @param rvarname Place to store pointer to variable name
+ * @return EOK on success, EDOM if pos is beyond last usable position,
+ *         EINVAL if instruction is invalid
+ */
+static int ircfg_instr_get_out(void *cfg_arg, void *instr_arg, uint32_t pos,
+    const char **rvarname)
+{
+	ir_lblock_entry_t *entry = (ir_lblock_entry_t *)instr_arg;
+	ir_oper_t *oper;
+	ir_oper_var_t *opvar;
+
+	(void)cfg_arg;
+
+	/* IR instructions set at most one variable. */
+	if (pos > 0)
+		return EDOM;
+
+	if (entry->instr == NULL)
+		return EDOM;
+
+	if (entry->instr->dest == NULL)
+		return EDOM;
+
+	oper = entry->instr->dest;
+	if (oper->optype != iro_var) {
+		(void)fprintf(stderr, "Invalid IR destination operand.\n");
+		return EINVAL;
+	}
+
+	opvar = (ir_oper_var_t *)oper->ext;
+	*rvarname = opvar->varname;
+	return EOK;
+}
+
+/** Get variables clobbered by instruction.
+ *
+ * @param cfg_arg CFG-specific argument
+ * @param instr_arg Instruction-specific argument
+ * @param pos Variable index (starting with 0)
+ * @param rvarname Place to store pointer to variable name
+ * @return EOK on success, EDOM if pos is beyond last usable position,
+ *         EINVAL if instruction is invalid
+ */
+static int ircfg_instr_get_clob(void *cfg_arg, void *instr_arg, uint32_t pos,
+    const char **rvarname)
+{
+	(void)cfg_arg;
+	(void)instr_arg;
+	(void)pos;
+	(void)rvarname;
+
+	/* IR instructions never clobber any variable. */
+	return EDOM;
 }
 
 /** Determine if basic block ends with unconditional jump or return.
