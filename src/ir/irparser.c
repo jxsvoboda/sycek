@@ -468,6 +468,9 @@ static int ir_parser_process_instr(ir_parser_t *parser, ir_instr_t **rinstr)
 	case itt_reccopy:
 		instr->itype = iri_reccopy;
 		break;
+	case itt_recmbr:
+		instr->itype = iri_recmbr;
+		break;
 	case itt_ret:
 		instr->itype = iri_ret;
 		break;
