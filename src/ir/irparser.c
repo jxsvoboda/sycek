@@ -275,22 +275,44 @@ static int ir_parser_process_oper_nil(ir_parser_t *parser, ir_oper_t **roper)
 	return EOK;
 }
 
-/** Parse IR immediate operand.
+/** Parse IR signed number.
  *
  * @param parser IR parser
- * @param rimm Place to store pointer to new immediate operand
+ * @param rvalue Place to store value
  *
  * @return EOK on success or non-zero error code
  */
-static int ir_parser_process_oper_imm(ir_parser_t *parser, ir_oper_imm_t **rimm)
+static int ir_parser_process_signed_number(ir_parser_t *parser,
+    int32_t *rvalue)
 {
 	ir_lexer_tok_t itok;
-	ir_oper_imm_t *imm = NULL;
 	int32_t value;
+	bool negative;
 	int rc;
 
 	ir_parser_read_next_tok(parser, &itok);
-	assert(itok.ttype == itt_number);
+
+	if (itok.ttype == itt_plus) {
+		/* positive sign */
+		negative = false;
+		ir_parser_skip(parser);
+		ir_parser_read_next_tok(parser, &itok);
+	} else if (itok.ttype == itt_minus) {
+		/* negative sign */
+		negative = true;
+		ir_parser_skip(parser);
+		ir_parser_read_next_tok(parser, &itok);
+	} else {
+		/* no sign */
+		negative = false;
+	}
+
+	if (itok.ttype != itt_number) {
+		(void)fprintf(stderr, "Error: ");
+		(void)ir_parser_dprint_next_tok(parser, stderr);
+		(void)fprintf(stderr, " number expected.\n");
+		return EINVAL;
+	}
 
 	rc = ir_lexer_number_val(&itok, &value);
 	if (rc != EOK) {
@@ -300,11 +322,32 @@ static int ir_parser_process_oper_imm(ir_parser_t *parser, ir_oper_imm_t **rimm)
 		return rc;
 	}
 
-	rc = ir_oper_imm_create(value, &imm);
+	ir_parser_skip(parser);
+	*rvalue = negative ? -value : value;
+	return EOK;
+}
+
+
+/** Parse IR immediate operand.
+ *
+ * @param parser IR parser
+ * @param rimm Place to store pointer to new immediate operand
+ *
+ * @return EOK on success or non-zero error code
+ */
+static int ir_parser_process_oper_imm(ir_parser_t *parser, ir_oper_imm_t **rimm)
+{
+	ir_oper_imm_t *imm = NULL;
+	int32_t value;
+	int rc;
+
+	rc = ir_parser_process_signed_number(parser, &value);
 	if (rc != EOK)
 		return rc;
 
-	ir_parser_skip(parser);
+	rc = ir_oper_imm_create(value, &imm);
+	if (rc != EOK)
+		return rc;
 
 	*rimm = imm;
 	return EOK;
@@ -346,6 +389,8 @@ static int ir_parser_process_oper(ir_parser_t *parser, ir_oper_t **roper)
 		/* *roper is now set to NULL */
 		break;
 	case itt_number:
+	case itt_plus:
+	case itt_minus:
 		rc = ir_parser_process_oper_imm(parser, &imm);
 		if (rc != EOK)
 			return rc;
@@ -1402,25 +1447,9 @@ static int ir_parser_process_dentry_int(ir_parser_t *parser,
 
 	/* Value */
 
-	ir_parser_read_next_tok(parser, &itok);
-	if (itok.ttype != itt_number) {
-		(void)fprintf(stderr, "Error: ");
-		(void)ir_parser_dprint_next_tok(parser, stderr);
-		(void)fprintf(stderr, " unexpected, expected number.\n");
-		rc = EINVAL;
+	rc = ir_parser_process_signed_number(parser, &value);
+	if (rc != EOK)
 		goto error;
-	}
-
-	rc = ir_lexer_number_val(&itok, &value);
-	if (rc != EOK) {
-		(void)fprintf(stderr, "Error: ");
-		(void)ir_parser_dprint_next_tok(parser, stderr);
-		(void)fprintf(stderr, " is not a valid number.\n");
-		rc = EINVAL;
-		goto error;
-	}
-
-	ir_parser_skip(parser);
 
 	/* ';' */
 

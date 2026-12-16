@@ -50,6 +50,8 @@ typedef enum {
 	itt_scolon,
 	itt_period,
 	itt_ellipsis,
+	itt_plus,
+	itt_minus,
 
 	itt_add,
 	itt_and,
