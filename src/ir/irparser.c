@@ -283,10 +283,10 @@ static int ir_parser_process_oper_nil(ir_parser_t *parser, ir_oper_t **roper)
  * @return EOK on success or non-zero error code
  */
 static int ir_parser_process_signed_number(ir_parser_t *parser,
-    int32_t *rvalue)
+    int64_t *rvalue)
 {
 	ir_lexer_tok_t itok;
-	int32_t value;
+	int64_t value;
 	bool negative;
 	int rc;
 
@@ -327,7 +327,6 @@ static int ir_parser_process_signed_number(ir_parser_t *parser,
 	return EOK;
 }
 
-
 /** Parse IR immediate operand.
  *
  * @param parser IR parser
@@ -338,7 +337,7 @@ static int ir_parser_process_signed_number(ir_parser_t *parser,
 static int ir_parser_process_oper_imm(ir_parser_t *parser, ir_oper_imm_t **rimm)
 {
 	ir_oper_imm_t *imm = NULL;
-	int32_t value;
+	int64_t value;
 	int rc;
 
 	rc = ir_parser_process_signed_number(parser, &value);
@@ -418,7 +417,7 @@ static int ir_parser_process_instr(ir_parser_t *parser, ir_instr_t **rinstr)
 	ir_lexer_toktype_t itt;
 	ir_lexer_tok_t itok;
 	ir_instr_t *instr = NULL;
-	int32_t width;
+	int64_t width;
 	int rc;
 
 	rc = ir_instr_create(&instr);
@@ -608,7 +607,7 @@ static int ir_parser_process_instr(ir_parser_t *parser, ir_instr_t **rinstr)
 	if (width > ir_max_width) {
 		(void)fprintf(stderr, "Error: ");
 		(void)ir_parser_dprint_next_tok(parser, stderr);
-		(void)fprintf(stderr, " invalid instruction width %" PRIu32
+		(void)fprintf(stderr, " invalid instruction width %" PRIu64
 		    ".\n", width);
 		rc = EINVAL;
 		goto error;
@@ -726,7 +725,7 @@ static int ir_parser_process_int_texpr(ir_parser_t *parser, ir_texpr_t **rtexpr)
 {
 	ir_lexer_tok_t itok;
 	ir_texpr_t *texpr = NULL;
-	int32_t width;
+	int64_t width;
 	int rc;
 
 	/* 'int' keyword */
@@ -764,7 +763,7 @@ static int ir_parser_process_int_texpr(ir_parser_t *parser, ir_texpr_t **rtexpr)
 	if (width > ir_max_width) {
 		(void)fprintf(stderr, "Error: ");
 		(void)ir_parser_dprint_next_tok(parser, stderr);
-		(void)fprintf(stderr, " invalid integer type width %" PRIu32
+		(void)fprintf(stderr, " invalid integer type width %" PRIu64
 		    ".\n", width);
 		rc = EINVAL;
 		goto error;
@@ -795,7 +794,7 @@ static int ir_parser_process_ptr_texpr(ir_parser_t *parser, ir_texpr_t **rtexpr)
 {
 	ir_lexer_tok_t itok;
 	ir_texpr_t *texpr = NULL;
-	int32_t width;
+	int64_t width;
 	int rc;
 
 	/* 'ptr' keyword */
@@ -833,7 +832,7 @@ static int ir_parser_process_ptr_texpr(ir_parser_t *parser, ir_texpr_t **rtexpr)
 	if (width > ir_max_width) {
 		(void)fprintf(stderr, "Error: ");
 		(void)ir_parser_dprint_next_tok(parser, stderr);
-		(void)fprintf(stderr, " invalid pointer type width %" PRIu32
+		(void)fprintf(stderr, " invalid pointer type width %" PRIu64
 		    ".\n", width);
 		rc = EINVAL;
 		goto error;
@@ -866,7 +865,7 @@ static int ir_parser_process_array_texpr(ir_parser_t *parser,
 	ir_lexer_tok_t itok;
 	ir_texpr_t *texpr = NULL;
 	ir_texpr_t *elem_texpr = NULL;
-	int32_t asize;
+	int64_t asize;
 	int rc;
 
 	/* '['  */
@@ -908,7 +907,7 @@ static int ir_parser_process_array_texpr(ir_parser_t *parser,
 	if (rc != EOK)
 		goto error;
 
-	rc = ir_texpr_array_create(asize, elem_texpr, &texpr);
+	rc = ir_texpr_array_create((uint64_t)asize, elem_texpr, &texpr);
 	if (rc != EOK)
 		goto error;
 
@@ -1398,8 +1397,8 @@ static int ir_parser_process_dentry_int(ir_parser_t *parser,
 {
 	ir_lexer_tok_t itok;
 	ir_dentry_t *dentry = NULL;
-	int32_t width;
-	int32_t value;
+	int64_t width;
+	int64_t value;
 	int rc;
 
 	/* int keyword */
@@ -1437,7 +1436,7 @@ static int ir_parser_process_dentry_int(ir_parser_t *parser,
 	if (width > ir_max_width) {
 		(void)fprintf(stderr, "Error: ");
 		(void)ir_parser_dprint_next_tok(parser, stderr);
-		(void)fprintf(stderr, " invalid data entry width %" PRIu32
+		(void)fprintf(stderr, " invalid data entry width %" PRIu64
 		    ".\n", width);
 		rc = EINVAL;
 		goto error;
@@ -1482,8 +1481,8 @@ static int ir_parser_process_dentry_ptr(ir_parser_t *parser,
 	ir_lexer_tok_t itok;
 	ir_dentry_t *dentry = NULL;
 	char *sname = NULL;
-	int32_t width;
-	int32_t value;
+	int64_t width;
+	int64_t value;
 	int rc;
 
 	/* ptr keyword */
@@ -1521,7 +1520,7 @@ static int ir_parser_process_dentry_ptr(ir_parser_t *parser,
 	if (width > ir_max_width) {
 		(void)fprintf(stderr, "Error: ");
 		(void)ir_parser_dprint_next_tok(parser, stderr);
-		(void)fprintf(stderr, " invalid data entry width %" PRIu32
+		(void)fprintf(stderr, " invalid data entry width %" PRIu64
 		    ".\n", width);
 		rc = EINVAL;
 		goto error;

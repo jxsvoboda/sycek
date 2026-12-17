@@ -1287,10 +1287,10 @@ bool ir_lexer_is_resword(ir_lexer_toktype_t itt)
  * @param rval Place to store value
  * @return EOK on success, EINVAL if token format is invalid
  */
-int ir_lexer_number_val(ir_lexer_tok_t *itok, int32_t *rval)
+int ir_lexer_number_val(ir_lexer_tok_t *itok, int64_t *rval)
 {
 	const char *text = itok->text;
-	int32_t val;
+	int64_t val;
 
 	val = 0;
 	while (*text != '\0') {

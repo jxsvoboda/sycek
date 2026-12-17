@@ -47,6 +47,6 @@ extern int ir_lexer_print_ttype(ir_lexer_toktype_t, FILE *);
 extern bool ir_lexer_is_comment(ir_lexer_toktype_t);
 extern bool ir_lexer_is_wspace(ir_lexer_toktype_t);
 extern bool ir_lexer_is_resword(ir_lexer_toktype_t);
-extern int ir_lexer_number_val(ir_lexer_tok_t *, int32_t *);
+extern int ir_lexer_number_val(ir_lexer_tok_t *, int64_t *);
 
 #endif
