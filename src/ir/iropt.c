@@ -153,7 +153,7 @@ static int iropt_bblock_print(cfgraph_bblock_t *bblock, reachdef_t *reachdef,
 		return EIO;
 
 	rc = cfgraph_varset_print(bblock->cfg,
-	    reachdef->bbin->varset[bblock->idx], f);
+	    reachdef->bbin->varset[(size_t)bblock->idx], f);
 	if (rc != EOK)
 		return rc;
 
@@ -175,7 +175,7 @@ static int iropt_bblock_print(cfgraph_bblock_t *bblock, reachdef_t *reachdef,
 		return EIO;
 
 	rc = cfgraph_varset_print(bblock->cfg,
-	    reachdef->bbout->varset[bblock->idx], f);
+	    reachdef->bbout->varset[(size_t)bblock->idx], f);
 	if (rc != EOK)
 		return rc;
 

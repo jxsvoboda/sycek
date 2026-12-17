@@ -89,7 +89,7 @@ void cfgraph_destroy(cfgraph_t *cfg)
 	}
 
 	for (i = 0; i < cfg->nvars; i++)
-		free(cfg->vars[i]);
+		free(cfg->vars[(size_t)i]);
 	free(cfg->vars);
 	free(cfg);
 }
@@ -159,7 +159,7 @@ int cfgraph_var_find(cfgraph_t *cfg, const char *varname, uint32_t *ridx)
 	uint32_t i;
 
 	for (i = 0; i < cfg->nvars; i++) {
-		if (strcmp(cfg->vars[i], varname) == 0) {
+		if (strcmp(cfg->vars[(size_t)i], varname) == 0) {
 			*ridx = i;
 			return EOK;
 		}
@@ -968,7 +968,7 @@ int cfgraph_varset_print(cfgraph_t *cfg, bitset_t *varset, FILE *f)
 				first = false;
 			}
 
-			rv = fputs(cfg->vars[i], f);
+			rv = fputs(cfg->vars[(size_t)i], f);
 			if (rv < 0)
 				return EIO;
 		}

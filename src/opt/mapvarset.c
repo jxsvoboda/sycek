@@ -60,7 +60,7 @@ int map_varset_create(cfgraph_t *cfg, uint32_t max_idx, uint32_t nvars,
 	}
 
 	for (i = 0; i < max_idx; i++) {
-		rc = bitset_create(nvars, &map->varset[i]);
+		rc = bitset_create(nvars, &map->varset[(size_t)i]);
 		if (rc != EOK)
 			goto error;
 	}
@@ -84,8 +84,8 @@ void map_varset_destroy(map_varset_t *map)
 		return;
 
 	for (i = 0; i < map->max_idx; i++) {
-		if (map->varset[i] != NULL)
-			bitset_destroy(map->varset[i]);
+		if (map->varset[(size_t)i] != NULL)
+			bitset_destroy(map->varset[(size_t)i]);
 	}
 
 	free(map->varset);
